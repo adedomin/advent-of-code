@@ -7,7 +7,7 @@ type Output = Vec<Int>;
 fn parse_input(input: &str) -> Output {
     input
         .split_ascii_whitespace()
-        .flat_map(|line| line.parse().ok())
+        .map(|line| line.parse().expect("valid number"))
         .collect()
 }
 
