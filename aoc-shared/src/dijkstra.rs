@@ -87,7 +87,7 @@ where
     /// Returns Ordering::Greater if the new key path is higher cost.
     pub fn push_equal(&mut self, key: K, cost: C) -> Ordering {
         let mut ord = Ordering::Less;
-        let d = DropGuard::new(Ordering::Less, {
+        let d = DropGuard::new((), {
             let key = key.clone();
             |_| self.heap.push(HeapState { key, cost })
         });
