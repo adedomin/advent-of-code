@@ -1,0 +1,7 @@
+[package]
+name = "y2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aoc-shared = { path = "../aoc-shared" }
