@@ -1,54 +1,39 @@
 use std::io;
 
-use aoc_shared::{flat_coord, pad_to_flat2d, read_input, FlatVec2D};
+use aoc_shared::{flat_coord, parse_to_flat2d, read_input, FlatVec2D, Neighbor};
 use bitvec::{bitvec, vec::BitVec};
 
-const BORDER: u8 = 255;
+type Octopi = FlatVec2D<u8>;
 
 fn parse(input: Vec<u8>) -> Octopi {
-    let mut octopi = pad_to_flat2d(&input, BORDER);
+    let mut octopi = parse_to_flat2d(&input);
     octopi.0.iter_mut().for_each(|c| {
-        if *c == BORDER {
-            return;
-        }
         *c -= b'0';
         assert!(
             *c < 10u8,
             "octopus is greater than 10, must be between 0 - 9: {c}"
         );
     });
-    Octopi(octopi)
+    octopi
 }
 
-struct Octopi(FlatVec2D<u8>);
-
-fn irridate_neighbors(
-    octopi: &mut Octopi,
-    flashset: &mut BitVec,
-    width: usize,
-    x: usize,
-    y: usize,
-) {
+fn irridate_neighbors(octopi: &mut Octopi, flashset: &mut BitVec, x: usize, y: usize) {
     let mut stack = vec![(x, y)];
+    let width = octopi.1;
 
     while let Some((x, y)) = stack.pop() {
-        let octopus = &mut octopi.0[(x, y)];
-        if *octopus == BORDER || flashset[flat_coord(x - 1, y - 1, width)] {
+        let octopus = &mut octopi[(x, y)];
+        if flashset[flat_coord(x, y, width)] {
             continue;
         }
 
         *octopus += 1;
         if *octopus == 10 {
             *octopus = 0;
-            flashset.set(flat_coord(x - 1, y - 1, width), true);
-            stack.push((x, y - 1)); // north
-            stack.push((x + 1, y - 1)); // north-east
-            stack.push((x + 1, y)); // east
-            stack.push((x + 1, y + 1)); // south-east
-            stack.push((x, y + 1)); // south
-            stack.push((x - 1, y + 1)); // south-west
-            stack.push((x - 1, y)); // west
-            stack.push((x - 1, y - 1)); // north-west
+            flashset.set(flat_coord(x, y, width), true);
+            octopi
+                .get_neigh_iter((x, y))
+                .for_each(|Neighbor(_, x, y)| stack.push((x, y)));
         }
     }
 }
@@ -57,17 +42,17 @@ fn solve(mut octopi: Octopi) -> (usize, usize) {
     let mut synced = None;
     let mut flashes = 0usize;
 
-    let w = octopi.0 .1 - 2;
-    let h = octopi.0 .2 - 2;
+    let w = octopi.1;
+    let h = octopi.2;
     let mut flashset = bitvec![0u8; w * h];
 
     for run in 1usize.. {
-        for y in octopi.0.pad_yrange() {
-            for x in octopi.0.pad_xrange() {
-                let octopus = &mut octopi.0[(x, y)];
+        for y in octopi.yrange() {
+            for x in octopi.xrange() {
+                let octopus = &mut octopi[(x, y)];
                 if *octopus == 9 {
-                    irridate_neighbors(&mut octopi, &mut flashset, w, x, y);
-                } else if !flashset[flat_coord(x - 1, y - 1, w)] {
+                    irridate_neighbors(&mut octopi, &mut flashset, x, y);
+                } else if !flashset[flat_coord(x, y, w)] {
                     *octopus += 1;
                 }
             }

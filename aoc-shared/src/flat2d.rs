@@ -253,8 +253,7 @@ impl<T> IndexMut<(usize, usize, Rot2D)> for FlatVec2D<T> {
 /// note that trailing newlines are ignored.
 fn get_row_col(input: &[u8]) -> (usize, usize) {
     input
-        .split(|&b| b == b'\n')
-        .rev()
+        .rsplit(|&b| b == b'\n')
         // remove trailing newlines
         .skip_while(|row| row.is_empty())
         .fold((0, 0), |(r, c), row| (r.max(row.len()), c + 1))
