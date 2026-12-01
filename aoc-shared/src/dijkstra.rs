@@ -2,6 +2,7 @@ use std::{
     cmp::Ordering,
     collections::{BinaryHeap, HashMap},
     hash::Hash,
+    mem::DropGuard,
 };
 
 /// Minimum heap key state for BinaryHeap
@@ -63,35 +64,19 @@ where
         self.heap.pop()
     }
 
-    /// see: `push_bool`
+    /// see: `push_bool` and `push_equal`
     pub fn push(&mut self, key: K, cost: C) {
-        self.push_bool(key, cost);
+        self.push_equal(key, cost);
     }
 
     /// Attempt to add key with cost to the heap.
-    /// If the new key and cost were added, this returns true.
-    /// If the key is already in with the same cost, this will return false.
+    /// If it is a new key and cost, this returns true.
+    /// If the key already exists with a higher cost, this returns true.
+    /// If the key is already in with the same or lower cost, this will return false.
     ///
     /// If you need to handle equal costs, see `push_equal`
     pub fn push_bool(&mut self, key: K, cost: C) -> bool {
-        let mut changed = true;
-        let dent = self
-            .distmap
-            .entry(key.clone())
-            .and_modify(|old| {
-                if cost < *old {
-                    *old = cost
-                } else {
-                    changed = false;
-                }
-            })
-            .or_insert(cost);
-        if *dent == cost && changed {
-            self.heap.push(HeapState { key, cost });
-            true
-        } else {
-            false
-        }
+        matches!(self.push_equal(key, cost), Ordering::Less)
     }
 
     /// This is for weird problems where we need to track equivalent cost
@@ -101,17 +86,23 @@ where
     /// Returns Ordering::Equal if both the new key path and old key path have the same cost.
     /// Returns Ordering::Greater if the new key path is higher cost.
     pub fn push_equal(&mut self, key: K, cost: C) -> Ordering {
-        let olddist = self.distmap.get(&key).cloned();
-        if self.push_bool(key, cost) {
-            return Ordering::Less;
-        }
-
-        // olddist cannot be none if push_bool is false.
-        if olddist.unwrap() == cost {
-            Ordering::Equal
-        } else {
-            Ordering::Greater
-        }
+        let mut ord = Ordering::Less;
+        let d = DropGuard::new(Ordering::Less, {
+            let key = key.clone();
+            |_| self.heap.push(HeapState { key, cost })
+        });
+        self.distmap
+            .entry(key)
+            .and_modify(|old| {
+                ord = cost.cmp(old);
+                if let Ordering::Less = ord {
+                    *old = cost;
+                } else {
+                    DropGuard::dismiss(d);
+                }
+            })
+            .or_insert(cost);
+        ord
     }
 }
 
