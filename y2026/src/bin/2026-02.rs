@@ -15,23 +15,21 @@ fn cost_fn(from: usize, to: u8) -> usize {
 }
 
 fn part1_sol(input: &[u8]) -> usize {
-    input
-        .iter()
-        .fold(0, |cur_pos, &waypoint| cur_pos + cost_fn(cur_pos, waypoint))
+    input.iter().fold(0, |pos, &way| pos + cost_fn(pos, way))
 }
 
 fn part2_sol(mut input: Vec<u8>) -> usize {
-    let mut cur_pos = 0;
+    let mut pos = 0;
     while !input.is_empty() {
-        let (pos, max_cost) = input
+        let (idx, max_way) = input
             .iter()
             .enumerate()
-            .max_by_key(|(_, to)| cost_fn(cur_pos, **to))
+            .max_by_key(|(_, to)| cost_fn(pos, **to))
             .unwrap();
-        cur_pos += cost_fn(cur_pos, *max_cost);
-        input.swap_remove(pos);
+        pos += cost_fn(pos, *max_way);
+        input.swap_remove(idx);
     }
-    cur_pos
+    pos
 }
 
 fn main() -> io::Result<()> {
