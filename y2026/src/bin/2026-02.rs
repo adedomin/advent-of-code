@@ -3,7 +3,7 @@ use std::io;
 
 const ROYGBV: &[u8] = b"roygbv";
 
-fn cost_fn(from: usize, to: u8) -> usize {
+fn cost(from: usize, to: u8) -> usize {
     let start = from % ROYGBV.len();
     ROYGBV
         .iter()
@@ -15,7 +15,7 @@ fn cost_fn(from: usize, to: u8) -> usize {
 }
 
 fn part1_sol(input: &[u8]) -> usize {
-    input.iter().fold(0, |pos, &way| pos + cost_fn(pos, way))
+    input.iter().fold(0, |pos, &way| pos + cost(pos, way))
 }
 
 fn part2_sol(mut input: Vec<u8>) -> usize {
@@ -24,9 +24,9 @@ fn part2_sol(mut input: Vec<u8>) -> usize {
         let (idx, max_way) = input
             .iter()
             .enumerate()
-            .max_by_key(|(_, to)| cost_fn(pos, **to))
+            .max_by_key(|(_, to)| cost(pos, **to))
             .unwrap();
-        pos += cost_fn(pos, *max_way);
+        pos += cost(pos, *max_way);
         input.swap_remove(idx);
     }
     pos
