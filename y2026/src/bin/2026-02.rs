@@ -37,7 +37,7 @@ fn part2_sol(mut input: Vec<u8>) -> usize {
         // so it's the optimal waypoints to traverse through first.
         // v is the next optimal to traverse to from r (cost 5 -> 6 for every v)
         // and so on, in reverse. v -> b, b -> g, ...etc.
-        if t == 0 { 6 } else { t }
+        if t == 0 { ROYGBV.len() } else { t }
     });
     // actually reverse it.
     input.reverse();
