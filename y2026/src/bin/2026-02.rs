@@ -3,9 +3,8 @@ use std::io;
 
 const ROYGBV: &[u8] = b"roygbv";
 
-fn cost(from: usize, to: u8) -> usize {
-    let start = from % ROYGBV.len();
-    let end = match to {
+fn to_idx(to: u8) -> usize {
+    match to {
         b'r' => 0,
         b'o' => 1,
         b'y' => 2,
@@ -13,7 +12,12 @@ fn cost(from: usize, to: u8) -> usize {
         b'b' => 4,
         b'v' => 5,
         _ => panic!("Invalid waypoint."),
-    };
+    }
+}
+
+fn cost(from: usize, to: u8) -> usize {
+    let start = from % ROYGBV.len();
+    let end = to_idx(to);
     if start < end {
         end - start
     } else {
@@ -26,17 +30,18 @@ fn part1_sol(input: &[u8]) -> usize {
 }
 
 fn part2_sol(mut input: Vec<u8>) -> usize {
-    let mut pos = 0;
-    while !input.is_empty() {
-        let (idx, max_way) = input
-            .iter()
-            .enumerate()
-            .max_by_key(|(_, to)| cost(pos, **to))
-            .unwrap();
-        pos += cost(pos, *max_way);
-        input.swap_remove(idx);
-    }
-    pos
+    input.sort_unstable_by_key(|&to| {
+        let t = to_idx(to);
+        // Put r in front, rest in reverse order.
+        // Our starting point is always r (0),
+        // so it's the optimal waypoints to traverse through first.
+        // v is the next optimal to traverse to from r (cost 5 -> 6 for every v)
+        // and so on, in reverse. v -> b, b -> g, ...etc.
+        if t == 0 { 6 } else { t }
+    });
+    // actually reverse it.
+    input.reverse();
+    part1_sol(&input)
 }
 
 fn main() -> io::Result<()> {
