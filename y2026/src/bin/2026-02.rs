@@ -17,7 +17,7 @@ fn cost(from: usize, to: u8) -> usize {
     if start < end {
         end - start
     } else {
-        6 - (start - end)
+        ROYGBV.len() - (start - end)
     }
 }
 
