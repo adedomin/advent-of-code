@@ -5,13 +5,20 @@ const ROYGBV: &[u8] = b"roygbv";
 
 fn cost(from: usize, to: u8) -> usize {
     let start = from % ROYGBV.len();
-    ROYGBV
-        .iter()
-        .cycle()
-        .skip(start + 1)
-        .position(|&wd| wd == to)
-        .unwrap()
-        + 1
+    let end = match to {
+        b'r' => 0,
+        b'o' => 1,
+        b'y' => 2,
+        b'g' => 3,
+        b'b' => 4,
+        b'v' => 5,
+        _ => panic!("Invalid waypoint."),
+    };
+    if start < end {
+        end - start
+    } else {
+        6 - (start - end)
+    }
 }
 
 fn part1_sol(input: &[u8]) -> usize {
