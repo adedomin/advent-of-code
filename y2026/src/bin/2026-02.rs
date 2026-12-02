@@ -35,8 +35,7 @@ fn part2_sol(mut input: Vec<u8>) -> usize {
 }
 
 fn main() -> io::Result<()> {
-    let input = read_input_to_string()?;
-    let input = input.trim().bytes().collect::<Vec<u8>>();
+    let input = read_input_to_string()?.trim().bytes().collect::<Vec<u8>>();
     assert!(input.iter().all(|byte| ROYGBV.contains(byte)));
     let part1 = part1_sol(&input);
     let part2 = part2_sol(input);
