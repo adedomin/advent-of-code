@@ -14,14 +14,13 @@ fn cost_fn(from: usize, to: u8) -> usize {
         + 1
 }
 
-fn part1_sol(input: &str) -> usize {
+fn part1_sol(input: &[u8]) -> usize {
     input
-        .bytes()
-        .fold(0, |cur_pos, waypoint| cur_pos + cost_fn(cur_pos, waypoint))
+        .iter()
+        .fold(0, |cur_pos, &waypoint| cur_pos + cost_fn(cur_pos, waypoint))
 }
 
-fn part2_sol(input: &str) -> usize {
-    let mut input = input.bytes().collect::<Vec<u8>>();
+fn part2_sol(mut input: Vec<u8>) -> usize {
     let mut cur_pos = 0;
     while !input.is_empty() {
         let (pos, max_cost) = input
@@ -37,9 +36,9 @@ fn part2_sol(input: &str) -> usize {
 
 fn main() -> io::Result<()> {
     let input = read_input_to_string()?;
-    let input = input.trim();
-    assert!(input.bytes().all(|byte| ROYGBV.contains(&byte)));
-    let part1 = part1_sol(input);
+    let input = input.trim().bytes().collect::<Vec<u8>>();
+    assert!(input.iter().all(|byte| ROYGBV.contains(byte)));
+    let part1 = part1_sol(&input);
     let part2 = part2_sol(input);
     println!("Part1: {part1}, Part2: {part2}");
     Ok(())
