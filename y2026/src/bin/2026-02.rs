@@ -30,17 +30,19 @@ fn part1_sol(input: &[u8]) -> usize {
 }
 
 fn part2_sol(mut input: Vec<u8>) -> usize {
-    input.sort_unstable_by_key(|&to| {
-        let t = to_idx(to);
+    input.sort_unstable_by(|&t1, &t2| {
         // Put r in front, rest in reverse order.
         // Our starting point is always r (0),
         // so it's the optimal waypoints to traverse through first.
         // v is the next optimal to traverse to from r (cost 5 -> 6 for every v)
         // and so on, in reverse. v -> b, b -> g, ...etc.
-        if t == 0 { ROYGBV.len() } else { t }
+        let t1 = to_idx(t1);
+        let t2 = to_idx(t2);
+        let t1 = if t1 == 0 { ROYGBV.len() } else { t1 };
+        let t2 = if t2 == 0 { ROYGBV.len() } else { t2 };
+        // reverse
+        t2.cmp(&t1)
     });
-    // actually reverse it.
-    input.reverse();
     part1_sol(&input)
 }
 
