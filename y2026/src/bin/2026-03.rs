@@ -27,7 +27,8 @@ fn solve(map: &Output, part2: bool) -> usize {
             })
         })
         .filter_map(move |((nx, ny), slope)| {
-            (0..3)
+            // now check that 2 other corners exist.
+            (0..2)
                 .scan(((nx as isize, ny as isize), slope), |((x, y), slope), _| {
                     *slope = rot_right(*slope);
                     *x += slope.0;
