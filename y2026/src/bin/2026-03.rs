@@ -29,7 +29,7 @@ fn solve(map: &Output, part2: bool) -> usize {
                 })
             })
         })
-        .filter_map(move |((nx, ny), slope)| {
+        .filter(move |&((nx, ny), slope)| {
             // now check that 2 other corners exist.
             [rot_right(slope), rot_180(slope)]
                 .iter()
@@ -39,7 +39,6 @@ fn solve(map: &Output, part2: bool) -> usize {
                     Some((*x, *y))
                 })
                 .all(|xy| map.get_isize(xy).is_some_and(|&cell| cell == TREE))
-                .then_some(())
         })
         .count()
 }
