@@ -26,7 +26,7 @@ fn manhattan_slope(lhs: (usize, usize), rhs: (usize, usize)) -> (isize, isize) {
     )
 }
 
-fn solve(map: &Output, part2: bool) -> i32 {
+fn solve(map: &Output, part2: bool) -> usize {
     let xlen = map.1;
     map.xyrange()
         .filter(|&(x, y)| matches!(map[(x, y)], X::Tree))
@@ -34,27 +34,28 @@ fn solve(map: &Output, part2: bool) -> i32 {
             // in part1, we only scan straight lines.
             let ylen = if part2 { map.2 } else { y + 1 };
             // square to the right of the node, descending down.
-            (y..ylen)
-                .flat_map(move |y| (x + 1..xlen).map(move |x| (x, y)))
-                .filter(|&(x, y)| matches!(map[(x, y)], X::Tree))
-                .map(move |(nx, ny)| {
-                    let slope = manhattan_slope((x, y), (nx, ny));
-                    i32::from(
-                        (0..3)
-                            .scan(((nx as isize, ny as isize), slope), |((x, y), slope), _| {
-                                *slope = rot_right(*slope);
-                                *x += slope.0;
-                                *y += slope.1;
-                                Some((*x, *y))
-                            })
-                            .all(|xy| {
-                                map.get_isize(xy)
-                                    .is_some_and(|cell| matches!(cell, X::Tree))
-                            }),
-                    )
+            (y..ylen).flat_map(move |ny| {
+                (x + 1..xlen).filter_map(move |nx| {
+                    matches!(map[(nx, ny)], X::Tree).then_some(((x, y), (nx, ny)))
                 })
+            })
         })
-        .sum()
+        .filter_map(move |(xy, (nx, ny))| {
+            let slope = manhattan_slope(xy, (nx, ny));
+            (0..3)
+                .scan(((nx as isize, ny as isize), slope), |((x, y), slope), _| {
+                    *slope = rot_right(*slope);
+                    *x += slope.0;
+                    *y += slope.1;
+                    Some((*x, *y))
+                })
+                .all(|xy| {
+                    map.get_isize(xy)
+                        .is_some_and(|cell| matches!(cell, X::Tree))
+                })
+                .then_some(())
+        })
+        .count()
 }
 
 fn main() -> io::Result<()> {
