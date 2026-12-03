@@ -1,4 +1,7 @@
-use aoc_shared::{FlatVec2D, parse_to_flat2d, read_input, rot::rot_right};
+use aoc_shared::{
+    FlatVec2D, parse_to_flat2d, read_input,
+    rot::{rot_180, rot_right},
+};
 use std::io;
 
 const TREE: u8 = b'#';
@@ -28,11 +31,11 @@ fn solve(map: &Output, part2: bool) -> usize {
         })
         .filter_map(move |((nx, ny), slope)| {
             // now check that 2 other corners exist.
-            (0..2)
-                .scan(((nx as isize, ny as isize), slope), |((x, y), slope), _| {
-                    *slope = rot_right(*slope);
-                    *x += slope.0;
-                    *y += slope.1;
+            [rot_right(slope), rot_180(slope)]
+                .iter()
+                .scan((nx as isize, ny as isize), |(x, y), (sx, sy)| {
+                    *x += sx;
+                    *y += sy;
                     Some((*x, *y))
                 })
                 .all(|xy| map.get_isize(xy).is_some_and(|&cell| cell == TREE))
