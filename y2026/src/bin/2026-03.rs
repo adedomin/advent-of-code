@@ -18,7 +18,6 @@ impl From<u8> for X {
 }
 
 type Output = FlatVec2D<X>;
-type Solved = i64;
 
 fn manhattan_slope(lhs: (usize, usize), rhs: (usize, usize)) -> (isize, isize) {
     (
@@ -27,7 +26,7 @@ fn manhattan_slope(lhs: (usize, usize), rhs: (usize, usize)) -> (isize, isize) {
     )
 }
 
-fn solve(map: &Output, part2: bool) -> Solved {
+fn solve(map: &Output, part2: bool) -> i32 {
     let xlen = map.1;
     map.xyrange()
         .filter(|&(x, y)| matches!(map[(x, y)], X::Tree))
@@ -39,18 +38,20 @@ fn solve(map: &Output, part2: bool) -> Solved {
                 .flat_map(move |y| (x + 1..xlen).map(move |x| (x, y)))
                 .filter(|&(x, y)| matches!(map[(x, y)], X::Tree))
                 .map(move |(nx, ny)| {
-                    let (mut sx, mut sy) = manhattan_slope((x, y), (nx, ny));
-                    let (mut x, mut y) = (x as isize + sx, y as isize + sy);
-                    (sx, sy) = rot_right((sx, sy));
-                    // check rest
-                    Solved::from((0..3).all(move |_| {
-                        (x, y) = (x + sx, y + sy);
-                        let Some(cell) = map.get_isize((x, y)) else {
-                            return false;
-                        };
-                        (sx, sy) = rot_right((sx, sy));
-                        matches!(cell, X::Tree)
-                    }))
+                    let slope = manhattan_slope((x, y), (nx, ny));
+                    i32::from(
+                        (0..3)
+                            .scan(((nx as isize, ny as isize), slope), |((x, y), slope), _| {
+                                *slope = rot_right(*slope);
+                                *x += slope.0;
+                                *y += slope.1;
+                                Some((*x, *y))
+                            })
+                            .all(|xy| {
+                                map.get_isize(xy)
+                                    .is_some_and(|cell| matches!(cell, X::Tree))
+                            }),
+                    )
                 })
         })
         .sum()
