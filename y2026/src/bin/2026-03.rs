@@ -42,19 +42,20 @@ fn solve(map: &Output, part2: bool) -> Solved {
         .flat_map(|(x, y)| {
             get_scan_trig_lines(x, y, map.1, if part2 { map.2 } else { y + 1 })
                 .filter(|&(x, y)| matches!(map[(x, y)], X::Tree))
-                .map(move |(nx, ny)| ((x as isize, y as isize), manhattan_slope((x, y), (nx, ny))))
-        })
-        .map(|(point, slope)| {
-            let (mut px, mut py) = point;
-            let (mut sx, mut sy) = slope;
-            Solved::from((0..4).all(move |_| {
-                (px, py) = (px + sx, py + sy);
-                let Some(cell) = map.get_isize((px, py)) else {
-                    return false;
-                };
-                (sx, sy) = rot_right((sx, sy));
-                matches!(cell, X::Tree)
-            }))
+                .map(move |(nx, ny)| {
+                    let (mut sx, mut sy) = manhattan_slope((x, y), (nx, ny));
+                    let (mut x, mut y) = (x as isize + sx, y as isize + sy);
+                    (sx, sy) = rot_right((sx, sy));
+                    // check rest
+                    Solved::from((0..3).all(move |_| {
+                        (x, y) = (x + sx, y + sy);
+                        let Some(cell) = map.get_isize((x, y)) else {
+                            return false;
+                        };
+                        (sx, sy) = rot_right((sx, sy));
+                        matches!(cell, X::Tree)
+                    }))
+                })
         })
         .sum()
 }
