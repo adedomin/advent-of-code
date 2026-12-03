@@ -1,23 +1,9 @@
 use aoc_shared::{FlatVec2D, parse_to_flat2d, read_input, rot::rot_right};
 use std::io;
 
-#[derive(Default, Copy, Clone, PartialEq, Eq)]
-enum X {
-    #[default]
-    Dot,
-    Tree,
-}
+const TREE: u8 = b'#';
 
-impl From<u8> for X {
-    fn from(value: u8) -> Self {
-        match value {
-            b'#' => Self::Tree,
-            _ => Self::Dot,
-        }
-    }
-}
-
-type Output = FlatVec2D<X>;
+type Output = FlatVec2D<u8>;
 
 fn manhattan_slope(lhs: (usize, usize), rhs: (usize, usize)) -> (isize, isize) {
     (
@@ -29,15 +15,14 @@ fn manhattan_slope(lhs: (usize, usize), rhs: (usize, usize)) -> (isize, isize) {
 fn solve(map: &Output, part2: bool) -> usize {
     let xlen = map.1;
     map.xyrange()
-        .filter(|&(x, y)| matches!(map[(x, y)], X::Tree))
+        .filter(|&(x, y)| map[(x, y)] == TREE)
         .flat_map(|(x, y)| {
             // in part1, we only scan straight lines.
             let ylen = if part2 { map.2 } else { y + 1 };
             // square to the right of the node, descending down.
             (y..ylen).flat_map(move |ny| {
                 (x + 1..xlen).filter_map(move |nx| {
-                    matches!(map[(nx, ny)], X::Tree)
-                        .then_some(((nx, ny), manhattan_slope((x, y), (nx, ny))))
+                    (map[(nx, ny)] == TREE).then_some(((nx, ny), manhattan_slope((x, y), (nx, ny))))
                 })
             })
         })
@@ -49,10 +34,7 @@ fn solve(map: &Output, part2: bool) -> usize {
                     *y += slope.1;
                     Some((*x, *y))
                 })
-                .all(|xy| {
-                    map.get_isize(xy)
-                        .is_some_and(|cell| matches!(cell, X::Tree))
-                })
+                .all(|xy| map.get_isize(xy).is_some_and(|&cell| cell == TREE))
                 .then_some(())
         })
         .count()
