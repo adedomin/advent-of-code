@@ -36,12 +36,12 @@ fn solve(map: &Output, part2: bool) -> usize {
             // square to the right of the node, descending down.
             (y..ylen).flat_map(move |ny| {
                 (x + 1..xlen).filter_map(move |nx| {
-                    matches!(map[(nx, ny)], X::Tree).then_some(((x, y), (nx, ny)))
+                    matches!(map[(nx, ny)], X::Tree)
+                        .then_some(((nx, ny), manhattan_slope((x, y), (nx, ny))))
                 })
             })
         })
-        .filter_map(move |(xy, (nx, ny))| {
-            let slope = manhattan_slope(xy, (nx, ny));
+        .filter_map(move |((nx, ny), slope)| {
             (0..3)
                 .scan(((nx as isize, ny as isize), slope), |((x, y), slope), _| {
                     *slope = rot_right(*slope);
