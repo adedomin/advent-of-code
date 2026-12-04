@@ -8,13 +8,13 @@ const VALID: &[u8] = b"roygbv?";
 fn get_shortest(barcode: &str) -> Int {
     (1..barcode.len())
         .find(|&i| {
-            successors(barcode.split_at_checked(i), move |(_, rest)| {
+            successors(barcode.split_at_checked(i), |(_, rest)| {
                 rest.split_at_checked(i)
             })
-            .all(|(pat, _)| {
+            .all(|(pat, rest)| {
                 pat.bytes()
                     .cycle()
-                    .zip(barcode.bytes())
+                    .zip(rest.bytes())
                     .all(|(c, b)| c == b || c == b'?' || b == b'?')
             })
         })
