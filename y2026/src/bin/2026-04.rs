@@ -7,9 +7,9 @@ const VALID: &[u8] = b"roygbv?";
 
 fn get_shortest_intel(barcode: &str) -> Int {
     'out: for i in 1..barcode.len() {
-        let mut patspc = barcode;
-        while let Some((pat, rest)) = patspc.split_at_checked(i) {
-            patspc = rest;
+        let mut barcode = barcode;
+        while let Some((pat, rest)) = barcode.split_at_checked(i) {
+            barcode = rest;
             if !pat
                 .bytes()
                 .cycle()
