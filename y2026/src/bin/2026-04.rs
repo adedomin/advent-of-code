@@ -1,31 +1,28 @@
 use aoc_shared::read_input_to_string;
-use std::io;
+use std::{io, iter::successors};
 
 type Int = usize;
 
 const VALID: &[u8] = b"roygbv?";
 
-fn get_shortest_intel(barcode: &str) -> Int {
-    'out: for i in 1..barcode.len() {
-        let mut barcode = barcode;
-        while let Some((pat, rest)) = barcode.split_at_checked(i) {
-            barcode = rest;
-            if !pat
-                .bytes()
-                .cycle()
-                .zip(barcode.bytes())
-                .all(|(c, b)| c == b || c == b'?' || b == b'?')
-            {
-                continue 'out;
-            }
-        }
-        return i;
-    }
-    barcode.len()
+fn get_shortest(barcode: &str) -> Int {
+    (1..barcode.len())
+        .find(|&i| {
+            successors(barcode.split_at_checked(i), move |(_, rest)| {
+                rest.split_at_checked(i)
+            })
+            .all(|(pat, _)| {
+                pat.bytes()
+                    .cycle()
+                    .zip(barcode.bytes())
+                    .all(|(c, b)| c == b || c == b'?' || b == b'?')
+            })
+        })
+        .unwrap_or(barcode.len())
 }
 
-fn part1_sol(input: &[&str]) -> Int {
-    input.iter().map(|b| get_shortest_intel(b)).sum()
+fn part1_sol(barcodes: &[&str]) -> Int {
+    barcodes.iter().map(|b| get_shortest(b)).sum()
 }
 
 fn main() -> io::Result<()> {
