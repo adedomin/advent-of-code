@@ -16,25 +16,24 @@ fn dig_cnt(i: Int) -> Int {
     if i == 0 { 1 } else { i.ilog10() + 1 }
 }
 
+fn to_base_as_dec<const BASE: Int>(mut i: Int) -> Int {
+    let mut next = 0;
+    let mut ten_pow = 0;
+    while i > 0 {
+        next += (i % BASE) * 10u32.pow(ten_pow);
+        i /= BASE;
+        ten_pow += 1;
+    }
+    next
+}
+
 impl<'a> Btn<'a> {
-    fn run_op(&self, mut cur: Int) -> Int {
+    fn run_op(&self, cur: Int) -> Int {
         match &self {
-            Btn::Ident(ident) => {
-                let digits = dig_cnt(*ident);
-                cur * (10 * digits) + ident
-            }
+            Btn::Ident(ident) => cur * (10 * dig_cnt(*ident)) + ident,
             Btn::Op(opfn, oper) => opfn(cur, *oper),
             Btn::Replace(replace, with) => format!("{cur}").replace(replace, with).parse().unwrap(),
-            Btn::Octal => {
-                let mut next = 0;
-                let mut ten_pow = 0;
-                while cur > 0 {
-                    next += (cur % 8) * 10u32.pow(ten_pow);
-                    cur /= 8;
-                    ten_pow += 1;
-                }
-                next
-            }
+            Btn::Octal => to_base_as_dec::<8>(cur),
             Btn::Bksp => cur / 10,
         }
     }
