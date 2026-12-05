@@ -1,6 +1,5 @@
 use aoc_shared::read_input_to_string;
-use itertools::Itertools;
-use std::{assert_matches, collections::HashSet, fmt::NumBuffer, io, iter::repeat_n};
+use std::{assert_matches, collections::HashSet, fmt::NumBuffer, io};
 
 type Int = i32;
 
@@ -67,32 +66,27 @@ fn parse_input<'a>(input: &'a str) -> Output<'a> {
         .collect::<Vec<_>>()
 }
 
-fn part1_sol(input: &Output) -> Int {
-    let mut reachable_3 = HashSet::new();
-    repeat_n(input, 3).multi_cartesian_product().for_each(|v| {
-        let res = v.iter().fold("0".to_owned(), |acc, b| b.run_op(acc));
-        reachable_3.insert(res.parse::<Int>().unwrap());
-    });
-    reachable_3.iter().sum()
-}
-
-fn part2_sol(input: &Output) -> Int {
-    let mut reachable_3 = HashSet::new();
-    let mut stack = Vec::from_iter(input.iter().map(|btn| (btn, "0".to_owned())));
-    while let Some((btn, cur)) = stack.pop() {
+fn solve(input: &Output) -> (Int, Int) {
+    let mut three_press = HashSet::new();
+    let mut four_digit = HashSet::from([0]);
+    let mut stack = Vec::from_iter(input.iter().map(|btn| (btn, "0".to_owned(), 0)));
+    while let Some((btn, cur, pressed)) = stack.pop() {
         let next = btn.run_op(cur);
-        if next != "0" && next.len() < 5 && reachable_3.insert(next.parse::<i32>().unwrap()) {
-            stack.extend(input.iter().map(|btn| (btn, next.clone())));
+        let parsed = next.parse().unwrap();
+        let p1cont = (pressed < 3).then(|| three_press.insert(parsed)).is_some();
+        let p2cont = next.len() < 5 && four_digit.insert(parsed);
+        if p1cont || p2cont {
+            stack.extend(input.iter().map(|btn| (btn, next.clone(), pressed + 1)));
         }
     }
-    reachable_3.iter().sum()
+    (three_press.iter().sum(), four_digit.iter().sum())
 }
 
 fn main() -> io::Result<()> {
     let input = read_input_to_string()?;
     let parsed_input = parse_input(&input);
-    let part1 = part1_sol(&parsed_input);
-    let part2 = part2_sol(&parsed_input);
+    // let part1 = part1_sol(&parsed_input);
+    let (part1, part2) = solve(&parsed_input);
     println!("Part1: {part1}, Part2: {part2}");
     Ok(())
 }
