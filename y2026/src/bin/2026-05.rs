@@ -20,12 +20,8 @@ impl<'a> Btn<'a> {
     fn run_op(&self, cur: Int) -> Int {
         match &self {
             Btn::Ident(ident) => {
-                if cur == 0 {
-                    *ident
-                } else {
-                    let digits = dig_cnt(*ident);
-                    cur * (10 * digits) + ident
-                }
+                let digits = dig_cnt(*ident);
+                cur * (10 * digits) + ident
             }
             Btn::Op(opfn, oper) => opfn(cur, *oper),
             Btn::Replace(replace, with) => format!("{cur}").replace(replace, with).parse().unwrap(),
