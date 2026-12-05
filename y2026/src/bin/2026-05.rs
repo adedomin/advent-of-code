@@ -76,7 +76,7 @@ fn solve(input: &Output) -> (Int, Int) {
     while let Some((btn, cur, pressed, p2cont)) = stack.pop() {
         let next = btn.run_op(cur);
         let p1cont = (pressed < 3).then(|| three_press.insert(next)).is_some();
-        let p2cont = dig_cnt(next) < 5 && p2cont && four_digit.insert(next);
+        let p2cont = next < 10_000 && p2cont && four_digit.insert(next);
         if p1cont || p2cont {
             stack.extend(input.iter().map(|btn| (btn, next, pressed + 1, p2cont)));
         }
