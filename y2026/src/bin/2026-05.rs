@@ -1,5 +1,5 @@
 use aoc_shared::read_input_to_string;
-use std::{collections::HashSet, io};
+use std::{collections::HashSet, fmt::NumBuffer, io};
 
 type Int = u32;
 
@@ -32,7 +32,13 @@ impl<'a> Btn<'a> {
         match &self {
             Btn::Ident(ident) => cur * (10 * dig_cnt(*ident)) + ident,
             Btn::Op(opfn, oper) => opfn(cur, *oper),
-            Btn::Replace(replace, with) => format!("{cur}").replace(replace, with).parse().unwrap(),
+            Btn::Replace(replace, with) => {
+                let mut buf = NumBuffer::new();
+                cur.format_into(&mut buf)
+                    .replace(replace, with)
+                    .parse()
+                    .unwrap()
+            }
             Btn::Octal => to_base_as_dec::<8>(cur),
             Btn::Bksp => cur / 10,
         }
