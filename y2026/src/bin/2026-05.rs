@@ -85,7 +85,6 @@ fn solve(input: &Output) -> (Int, Int) {
 fn main() -> io::Result<()> {
     let input = read_input_to_string()?;
     let parsed_input = parse_input(&input);
-    // let part1 = part1_sol(&parsed_input);
     let (part1, part2) = solve(&parsed_input);
     println!("Part1: {part1}, Part2: {part2}");
     Ok(())
