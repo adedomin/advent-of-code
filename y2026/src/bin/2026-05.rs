@@ -17,7 +17,7 @@ fn dig_cnt(i: Int) -> Int {
 }
 
 impl<'a> Btn<'a> {
-    fn run_op(&self, cur: Int) -> Int {
+    fn run_op(&self, mut cur: Int) -> Int {
         match &self {
             Btn::Ident(ident) => {
                 let digits = dig_cnt(*ident);
@@ -25,7 +25,16 @@ impl<'a> Btn<'a> {
             }
             Btn::Op(opfn, oper) => opfn(cur, *oper),
             Btn::Replace(replace, with) => format!("{cur}").replace(replace, with).parse().unwrap(),
-            Btn::Octal => format!("{cur:o}").parse().unwrap(),
+            Btn::Octal => {
+                let mut next = 0;
+                let mut ten_pow = 0;
+                while cur > 0 {
+                    next += (cur % 8) * 10u32.pow(ten_pow);
+                    cur /= 8;
+                    ten_pow += 1;
+                }
+                next
+            }
             Btn::Bksp => cur / 10,
         }
     }
