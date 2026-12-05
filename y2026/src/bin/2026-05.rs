@@ -1,42 +1,36 @@
 use aoc_shared::read_input_to_string;
-use std::{assert_matches, collections::HashSet, fmt::NumBuffer, io};
+use std::{collections::HashSet, io};
 
-type Int = i32;
+type Int = u32;
 
 #[derive(Clone, Debug)]
 enum Btn<'a> {
-    Ident(&'a str),
+    Ident(Int),
     Op(fn(Int, Int) -> Int, Int),
     Replace(&'a str, &'a str),
     Octal,
     Bksp,
 }
 
+fn dig_cnt(i: Int) -> Int {
+    if i == 0 { 1 } else { i.ilog10() + 1 }
+}
+
 impl<'a> Btn<'a> {
-    fn run_op(&self, mut cur: String) -> String {
+    fn run_op(&self, cur: Int) -> Int {
         match &self {
             Btn::Ident(ident) => {
-                if cur != "0" {
-                    cur.push_str(ident);
-                    cur
+                if cur == 0 {
+                    *ident
                 } else {
-                    ident.to_string()
+                    let digits = dig_cnt(*ident);
+                    cur * (10 * digits) + ident
                 }
             }
-            Btn::Op(opfn, oper) => {
-                let cur = cur.parse::<Int>().unwrap();
-                let mut nbuf = NumBuffer::new();
-                opfn(cur, *oper).format_into(&mut nbuf).to_owned()
-            }
-            Btn::Replace(replace, with) => cur.replace(replace, with),
-            Btn::Octal => {
-                let cur = cur.parse::<Int>().unwrap();
-                format!("{cur:o}")
-            }
-            Btn::Bksp => {
-                cur.pop();
-                if cur.is_empty() { "0".to_owned() } else { cur }
-            }
+            Btn::Op(opfn, oper) => opfn(cur, *oper),
+            Btn::Replace(replace, with) => format!("{cur}").replace(replace, with).parse().unwrap(),
+            Btn::Octal => format!("{cur:o}").parse().unwrap(),
+            Btn::Bksp => cur / 10,
         }
     }
 }
@@ -59,8 +53,7 @@ fn parse_input<'a>(input: &'a str) -> Output<'a> {
             } else if btn == "bksp" {
                 Btn::Bksp
             } else {
-                assert_matches!(btn.parse::<Int>(), Ok(_));
-                Btn::Ident(btn)
+                Btn::Ident(btn.parse().expect("valid num"))
             }
         })
         .collect::<Vec<_>>()
@@ -69,14 +62,13 @@ fn parse_input<'a>(input: &'a str) -> Output<'a> {
 fn solve(input: &Output) -> (Int, Int) {
     let mut three_press = HashSet::new();
     let mut four_digit = HashSet::from([0]);
-    let mut stack = Vec::from_iter(input.iter().map(|btn| (btn, "0".to_owned(), 0)));
-    while let Some((btn, cur, pressed)) = stack.pop() {
+    let mut stack = Vec::from_iter(input.iter().map(|btn| (btn, 0, 0, true)));
+    while let Some((btn, cur, pressed, p2cont)) = stack.pop() {
         let next = btn.run_op(cur);
-        let parsed = next.parse().unwrap();
-        let p1cont = (pressed < 3).then(|| three_press.insert(parsed)).is_some();
-        let p2cont = next.len() < 5 && four_digit.insert(parsed);
+        let p1cont = (pressed < 3).then(|| three_press.insert(next)).is_some();
+        let p2cont = dig_cnt(next) < 5 && p2cont && four_digit.insert(next);
         if p1cont || p2cont {
-            stack.extend(input.iter().map(|btn| (btn, next.clone(), pressed + 1)));
+            stack.extend(input.iter().map(|btn| (btn, next, pressed + 1, p2cont)));
         }
     }
     (three_press.iter().sum(), four_digit.iter().sum())
