@@ -65,12 +65,9 @@ fn line_to(xy: (isize, isize), xy2: (isize, isize)) -> impl Iterator<Item = (isi
     let (dx, dy) = manhattan_slope(xy, xy2);
     let dx = dx.signum();
     let dy = dy.signum();
-    iter::successors(Some(xy), move |xy| {
-        if *xy == xy2 {
-            None
-        } else {
-            Some((xy.0 + dx, xy.1 + dy))
-        }
+    let start = (xy != xy2).then_some((xy.0 + dx, xy.1 + dy));
+    iter::successors(start, move |&xy| {
+        (xy != xy2).then_some((xy.0 + dx, xy.1 + dy))
     })
 }
 
@@ -101,6 +98,15 @@ fn part2_sol(g: &Output) -> (isize, isize) {
                 *overlap.entry(xy).or_insert(0) += 1;
             });
     }
+    // duplicate possible choices?
+    // overlap.iter().for_each(|((x, y), o)| {
+    //     if *o > 2 {
+    //         for (label, (lx, ly)) in [ONE, TWO, THREE] {
+    //             let dist = x.abs_diff(lx) + y.abs_diff(ly);
+    //             println!("({x},{y}) {o} - {label} {dist}")
+    //         }
+    //     }
+    // });
     *overlap.iter().find(|(_, o)| **o == 3).unwrap().0
 }
 
