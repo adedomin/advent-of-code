@@ -74,7 +74,7 @@ fn line_to(xy: (isize, isize), xy2: (isize, isize)) -> impl Iterator<Item = (isi
     })
 }
 
-fn manhattan_like_circle_perim((cx, cy): (isize, isize), r: isize) -> Vec<(isize, isize)> {
+fn manhattan_circle_perim((cx, cy): (isize, isize), r: isize) -> Vec<(isize, isize)> {
     [
         (cx, cy - r), // north
         (cx + r, cy), // east
@@ -95,7 +95,7 @@ fn part2_sol(g: &Output) -> (isize, isize) {
     let mut overlap: HashMap<(isize, isize), i32> = HashMap::new();
     for (label, coord) in [ONE, TWO, THREE] {
         let r = dijfn(g, label, "2026");
-        manhattan_like_circle_perim(coord, r as isize)
+        manhattan_circle_perim(coord, r as isize)
             .into_iter()
             .for_each(|xy| {
                 *overlap.entry(xy).or_insert(0) += 1;
