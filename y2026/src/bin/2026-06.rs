@@ -1,4 +1,4 @@
-use aoc_shared::{Dijkstra, HeapState, read_input_to_string};
+use aoc_shared::{Dijkstra, FlatVec2D, HeapState, read_input_to_string};
 use std::{
     collections::{HashMap, HashSet},
     io, iter,
@@ -98,15 +98,6 @@ fn part2_sol(g: &Output) -> (isize, isize) {
                 *overlap.entry(xy).or_insert(0) += 1;
             });
     }
-    // duplicate possible choices?
-    // overlap.iter().for_each(|((x, y), o)| {
-    //     if *o > 2 {
-    //         for (label, (lx, ly)) in [ONE, TWO, THREE] {
-    //             let dist = x.abs_diff(lx) + y.abs_diff(ly);
-    //             println!("({x},{y}) {o} - {label} {dist}")
-    //         }
-    //     }
-    // });
     *overlap.iter().find(|(_, o)| **o == 3).unwrap().0
 }
 
