@@ -76,11 +76,11 @@ fn line_to(xy: (isize, isize), xy2: (isize, isize)) -> impl Iterator<Item = (isi
 
 fn manhattan_like_circle_perim((cx, cy): (isize, isize), r: isize) -> Vec<(isize, isize)> {
     [
-        (cx, cy - r),
-        (cx + r, cy),
-        (cx, cy + r),
-        (cx - r, cy),
-        (cx, cy - r),
+        (cx, cy - r), // north
+        (cx + r, cy), // east
+        (cx, cy + r), // south
+        (cx - r, cy), // west
+        (cx, cy - r), // north
     ]
     .array_windows()
     .flat_map(|&[xy, xy2]| line_to(xy, xy2))
