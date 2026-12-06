@@ -1,7 +1,7 @@
 use aoc_shared::{Dijkstra, HeapState, read_input_to_string};
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
-    io,
+    collections::{HashMap, HashSet},
+    io, iter,
 };
 
 type Output<'a> = HashMap<&'a str, HashSet<&'a str>>;
@@ -57,27 +57,34 @@ fn part1_sol<'a>(input: &Output<'a>, corners: &[&'a str; 4]) -> &'a str {
         .expect("at least one center node")
 }
 
-#[rustfmt::skip]
-const CARD: [(isize, isize); 4] = [
-            (0, -1),
-    (-1, 0),        (1, 0),
-            (0,  1),
-];
+fn manhattan_slope(lhs: (isize, isize), rhs: (isize, isize)) -> (isize, isize) {
+    (rhs.0 - lhs.0, rhs.1 - lhs.1)
+}
+
+fn line_to(xy: (isize, isize), xy2: (isize, isize)) -> impl Iterator<Item = (isize, isize)> {
+    let (dx, dy) = manhattan_slope(xy, xy2);
+    let dx = dx.signum();
+    let dy = dy.signum();
+    iter::successors(Some(xy), move |xy| {
+        if *xy == xy2 {
+            None
+        } else {
+            Some((xy.0 + dx, xy.1 + dy))
+        }
+    })
+}
 
 fn manhattan_like_circle_perim((cx, cy): (isize, isize), r: isize) -> Vec<(isize, isize)> {
-    let mut perim = vec![];
-    let mut visited = HashSet::new();
-    let mut queue = VecDeque::from([((cx, cy), 0)]);
-    while let Some((coord, cost)) = queue.pop_front() {
-        if visited.insert(coord) {
-            if cost == r {
-                perim.push(coord);
-            } else {
-                queue.extend(CARD.map(|(dx, dy)| ((coord.0 + dx, coord.1 + dy), cost + 1)))
-            }
-        }
-    }
-    perim
+    [
+        (cx, cy - r),
+        (cx + r, cy),
+        (cx, cy + r),
+        (cx - r, cy),
+        (cx, cy - r),
+    ]
+    .array_windows()
+    .flat_map(|&[xy, xy2]| line_to(xy, xy2))
+    .collect()
 }
 
 const ONE: (&str, (isize, isize)) = ("1", (47, 30));
