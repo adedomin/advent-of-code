@@ -77,11 +77,11 @@ fn solve(instructions: ParseMap) -> [Tup; 2] {
                 solver.assert(y.eq(sy + dy));
             }
             Parse::Between(lhs, rhs) => {
-                let div = Real::from_rational(2, 1);
+                let mul = Real::from_rational(2, 1);
                 let (lx, ly) = get_or_insert(&mut syms, lhs);
                 let (rx, ry) = get_or_insert(&mut syms, rhs);
-                solver.assert(x.eq((lx + rx) / div.clone()));
-                solver.assert(y.eq((ly + ry) / div));
+                solver.assert((x * mul.clone()).eq(lx + rx));
+                solver.assert((y * mul).eq(ly + ry));
             }
         };
     });
