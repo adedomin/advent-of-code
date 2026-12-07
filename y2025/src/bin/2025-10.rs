@@ -70,7 +70,7 @@ fn solve2(ms: &[Machine]) -> u64 {
         let vars = (0..m.btn.len())
             .map(|i| Int::fresh_const(&format!("x{i}")))
             .collect::<Vec<_>>();
-        vars.iter().for_each(|v| optim.assert(&v.ge(0)));
+        vars.iter().for_each(|v| optim.assert(v.ge(0)));
         // vars.iter().for_each(|v| optim.minimize(v));
 
         m.jlt.iter().enumerate().for_each(|(i, jolt)| {
@@ -82,7 +82,7 @@ fn solve2(ms: &[Machine]) -> u64 {
                 .filter(|(_, btn)| *btn & bit > 0)
                 .map(|(i, _)| &vars[i])
                 .sum::<Int>();
-            optim.assert(&tot.eq(*jolt));
+            optim.assert(tot.eq(*jolt));
         });
         let min = vars.iter().sum::<Int>();
         optim.minimize(&min);
