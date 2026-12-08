@@ -21,11 +21,8 @@ fn parse_input<'a>(input: &'a str) -> ParseMap<'a> {
     let mut out = Vec::new();
     input.lines().for_each(|line| {
         let parsed = line.split_ascii_whitespace().collect::<Vec<_>>();
-        if parsed.is_empty() {
-            // empty line
-            return;
-        }
         match parsed[..] {
+            [] => (), // empty line.
             [loc, "is", "at", coords] => {
                 out.push((loc, Parse::Exact(parse_coords(coords))));
             }
