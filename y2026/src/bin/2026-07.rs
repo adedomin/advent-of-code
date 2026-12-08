@@ -35,7 +35,6 @@ fn parse_input<'a>(input: &'a str) -> ParseMap<'a> {
             _ => panic!("invalid input line!"),
         }
     });
-    // recurse resolve SHOVEL
     out
 }
 
