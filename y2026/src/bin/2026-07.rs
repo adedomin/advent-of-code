@@ -12,7 +12,7 @@ enum Parse<'a> {
     Between(&'a str, &'a str),
 }
 
-fn parse_tup(tup: &str) -> Tup {
+fn parse_coords(tup: &str) -> Tup {
     let (x, y) = tup.split_once(',').expect("not a tuple");
     (x.parse().unwrap(), y.parse().unwrap())
 }
@@ -20,27 +20,22 @@ fn parse_tup(tup: &str) -> Tup {
 fn parse_input<'a>(input: &'a str) -> ParseMap<'a> {
     let mut out = Vec::new();
     input.lines().for_each(|line| {
-        let mut itr = line.split_ascii_whitespace();
-        let Some(loc) = itr.next() else {
+        let parsed = line.split_ascii_whitespace().collect::<Vec<_>>();
+        if parsed.is_empty() {
             // empty line
             return;
-        };
-        itr.next().expect("no is");
-        let command = itr.next().expect("no cmd");
-        if command == "at" {
-            let tup = itr.next().expect("no directions");
-            out.push((loc, Parse::Exact(parse_tup(tup))));
-        } else if command == "between" {
-            let loc1 = itr.next().expect("no start between loc");
-            itr.next().expect("no and");
-            let loc2 = itr.next().expect("no end between loc");
-            out.push((loc, Parse::Between(loc1, loc2)));
-        } else if command.starts_with('+') || command.starts_with('-') {
-            itr.next().expect("no from");
-            let off = itr.next().expect("no location offset");
-            out.push((loc, Parse::Off(off, parse_tup(command))));
-        } else {
-            panic!("invalid command {command}");
+        }
+        match parsed[..] {
+            [loc, "is", "at", coords] => {
+                out.push((loc, Parse::Exact(parse_coords(coords))));
+            }
+            [loc, "is", coords, "from", off] => {
+                out.push((loc, Parse::Off(off, parse_coords(coords))));
+            }
+            [loc, "is", "between", loc1, "and", loc2] => {
+                out.push((loc, Parse::Between(loc1, loc2)));
+            }
+            _ => panic!("invalid input line!"),
         }
     });
     // recurse resolve SHOVEL
