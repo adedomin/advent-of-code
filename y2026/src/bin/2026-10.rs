@@ -84,7 +84,7 @@ fn solve(map: &[Output]) -> (usize, usize) {
             dij.push((bots, 0), ecost);
             while let Some(HeapState {
                 key: (key, realcost),
-                cost: _,
+                ..
             }) = dij.pop()
             {
                 if key.iter().all(|&xy| matches!(maze[xy], Shelter)) {
