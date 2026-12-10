@@ -49,33 +49,6 @@ fn find_nodes(a: &Output, node: X) -> Key {
     bots
 }
 
-fn part1_sol(map: &[Output]) -> usize {
-    map.iter()
-        .map(|maze| {
-            find_nodes(maze, Bot)
-                .into_iter()
-                .map(|bot| {
-                    let mut dij = Dijkstra::new();
-                    dij.push(bot, 0);
-                    while let Some(HeapState { key: (x, y), cost }) = dij.pop() {
-                        if let Shelter = maze[(x, y)] {
-                            return cost;
-                        } else if !matches!(maze[(x, y)], Path | Bot) {
-                            continue;
-                        }
-                        [(x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y)]
-                            .into_iter()
-                            .for_each(|xy| {
-                                dij.push(xy, cost + 1);
-                            });
-                    }
-                    panic!("no sln!");
-                })
-                .sum::<usize>()
-        })
-        .product()
-}
-
 fn est_cost(bots: &[(usize, usize)], ecost: &FlatVec2D<usize>) -> usize {
     bots.iter().map(|&xy| ecost[xy]).max().unwrap()
 }
@@ -100,13 +73,14 @@ fn get_est_cost_map(map: &Output) -> FlatVec2D<usize> {
     out
 }
 
-fn part2_sol(map: &[Output]) -> usize {
+fn solve(map: &[Output]) -> (usize, usize) {
     map.iter()
         .map(|maze| {
             let bots = find_nodes(maze, Bot);
             let mut dij = Dijkstra::new();
             let ecost_map = get_est_cost_map(maze);
             let ecost = est_cost(&bots, &ecost_map);
+            let p1 = bots.iter().map(|&xy| ecost_map[xy]).sum::<usize>();
             dij.push((bots, 0), ecost);
             while let Some(HeapState {
                 key: (key, realcost),
@@ -114,7 +88,7 @@ fn part2_sol(map: &[Output]) -> usize {
             }) = dij.pop()
             {
                 if key.iter().all(|&xy| matches!(maze[xy], Shelter)) {
-                    return realcost;
+                    return (p1, realcost);
                 }
 
                 [(0, -1), (1, 0), (0, 1), (-1, 0)].into_iter().for_each(
@@ -139,7 +113,7 @@ fn part2_sol(map: &[Output]) -> usize {
             }
             panic!("no sln!");
         })
-        .product()
+        .fold((1, 1), |(p1, p2), (p1p, p2p)| (p1 * p1p, p2 * p2p))
 }
 
 fn main() -> io::Result<()> {
@@ -149,8 +123,7 @@ fn main() -> io::Result<()> {
         .split("\n\n")
         .map(|maze| parse_to_flat2d(maze.as_bytes()))
         .collect::<Vec<_>>();
-    let part1 = part1_sol(&inputs);
-    let part2 = part2_sol(&inputs);
+    let (part1, part2) = solve(&inputs);
     println!("Part1: {part1}, Part2: {part2}");
     Ok(())
 }
