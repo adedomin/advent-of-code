@@ -88,10 +88,10 @@ fn solve2(i: &[Op], target: i64) -> i64 {
             })
             .filter(|(start, end)| start <= end)
             .collect();
-        interv.sort_unstable_by_key(|(start, _)| *start);
-        interv.dedup_by(|(s2, e2), (s1, e1)| {
-            if s1 <= s2 && (*s2 - 1) <= *e1 {
-                *e1 = *e2;
+        interv.sort_unstable_by(|(s1, e1), (s2, e2)| s1.cmp(s2).then(e1.cmp(e2)));
+        interv.dedup_by(|(s2, e2), (_, e1)| {
+            if *s2 - 1 <= *e1 {
+                *e1 = *e1.max(e2);
                 true
             } else {
                 false
