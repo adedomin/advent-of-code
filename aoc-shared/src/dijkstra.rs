@@ -60,6 +60,12 @@ where
         }
     }
 
+    /// Consume the datastructure and return its parts.
+    /// May be helpful for reusing existing heap and distance state for some problems.
+    pub fn into_inner(self) -> (BinaryHeap<HeapState<K, C>>, HashMap<K, C>) {
+        (self.heap, self.distmap)
+    }
+
     pub fn pop(&mut self) -> Option<HeapState<K, C>> {
         self.heap.pop()
     }
