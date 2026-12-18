@@ -1,255 +1,191 @@
+use std::io;
+
 use aoc_shared::{FlatVec2D, pad_to_flat2d, read_input};
-use std::{fmt::Debug, io};
 
-type Cost = usize;
+type Output = FlatVec2D<u8>;
 
-#[derive(Default, Copy, Clone)]
-enum Wire {
-    #[default]
-    Dmg,
-    Obstr,
-    Vert,
-    Hori,
-    NW,
-    NE,
-    SW,
-    SE,
-}
+const WALL: u8 = 1 << 6;
+const DMG: u8 = WALL - 1;
 
-impl Debug for Wire {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Dmg => write!(f, "."),
-            Self::Obstr => write!(f, "#"),
-            Self::Vert => write!(f, "|"),
-            Self::Hori => write!(f, "-"),
-            Self::NW => write!(f, "F"),
-            Self::NE => write!(f, "7"),
-            Self::SW => write!(f, "L"),
-            Self::SE => write!(f, "J"),
-        }
+const fn tob(chr: u8) -> u8 {
+    if chr == b'|' {
+        1 << 0
+    } else if chr == b'-' {
+        1 << 1
+    } else if chr == b'F' {
+        1 << 2
+    } else if chr == b'7' {
+        1 << 3
+    } else if chr == b'L' {
+        1 << 4
+    } else if chr == b'J' {
+        1 << 5
+    } else if chr == b'.' {
+        DMG
+    } else if chr == b'#' {
+        WALL
+    } else {
+        panic!("invalid input");
     }
 }
 
-impl From<u8> for Wire {
-    fn from(value: u8) -> Self {
-        match value {
-            b'#' => Self::Obstr,
-            b'|' => Self::Vert,
-            b'-' => Self::Hori,
-            b'F' => Self::NW,
-            b'7' => Self::NE,
-            b'L' => Self::SW,
-            b'J' => Self::SE,
-            _ => Self::Dmg,
-        }
-    }
+const N: usize = 0;
+const W: usize = 1;
+const E: usize = 2;
+const S: usize = 3;
+const CARDS: [usize; 4] = [N, W, E, S];
+
+// would be cool to have iterators in unstable rust or something.
+const SUM_LINKS: [u8; 4] = [
+    tob(b'|') + tob(b'L') + tob(b'J'),
+    tob(b'-') + tob(b'7') + tob(b'J'),
+    tob(b'-') + tob(b'F') + tob(b'L'),
+    tob(b'|') + tob(b'F') + tob(b'7'),
+];
+const SUM_FLIP: [u8; 4] = [
+    tob(b'|') + tob(b'F') + tob(b'7'),
+    tob(b'-') + tob(b'F') + tob(b'L'),
+    tob(b'-') + tob(b'7') + tob(b'J'),
+    tob(b'|') + tob(b'L') + tob(b'J'),
+];
+
+type Point = (usize, usize);
+type Dir = usize;
+
+fn next_pos((x, y): Point, dir: Dir) -> Point {
+    #[rustfmt::skip]
+    let move_mat = [
+                   (x, y - 1),
+        (x - 1, y),           (x + 1, y),
+                   (x, y + 1),
+    ];
+    move_mat[dir]
 }
 
-impl From<Wire> for Cost {
-    fn from(value: Wire) -> Self {
-        match value {
-            Wire::Vert => 2,
-            Wire::Hori => 3,
-            Wire::NW => 5,
-            Wire::NE => 7,
-            Wire::SW => 11,
-            Wire::SE => 13,
-            _ => 0,
-        }
-    }
+fn compat_conn(map: &Output, xy: Point) -> Vec<Dir> {
+    CARDS
+        .into_iter()
+        .filter(move |&dir| map[xy] & !SUM_LINKS[dir] == 0)
+        .collect()
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Card {
-    N,
-    E,
-    S,
-    W,
-}
-
-impl Card {
-    fn next(self, (x, y): (usize, usize)) -> (usize, usize) {
-        match self {
-            Card::N => (x, y - 1),
-            Card::E => (x + 1, y),
-            Card::S => (x, y + 1),
-            Card::W => (x - 1, y),
-        }
-    }
-    fn invert(self) -> Card {
-        match self {
-            Card::N => Card::S,
-            Card::E => Card::W,
-            Card::S => Card::N,
-            Card::W => Card::E,
-        }
-    }
-}
-
-impl Wire {
-    fn to_cards(self) -> Option<(Card, Card)> {
-        Some(match self {
-            Wire::Vert => (Card::N, Card::S),
-            Wire::Hori => (Card::W, Card::E),
-            Wire::NW => (Card::N, Card::W),
-            Wire::NE => (Card::N, Card::E),
-            Wire::SW => (Card::S, Card::W),
-            Wire::SE => (Card::S, Card::E),
-            _ => return None,
-        })
-    }
-
-    fn connect_from(self, card: Card, exact: bool) -> Option<Card> {
-        if matches!(self, Self::Dmg) {
-            return (!exact).then_some(card.invert());
-        }
-
-        if let Some((v, h)) = self.to_cards() {
-            if card == v {
-                Some(h.invert())
-            } else if card == h {
-                Some(v.invert())
-            } else {
-                None
+// returns bool if needs more work for part2.
+fn repair_pass(map: &mut Output) -> bool {
+    let mut repair_sect = vec![];
+    for y in map.pad_xrange() {
+        for x in map.pad_yrange() {
+            let xy = (x, y);
+            let mut compat_conns = compat_conn(map, xy);
+            if compat_conns.len() != 1 {
+                continue;
             }
-        } else {
-            None
+
+            let mut prev = xy;
+            let mut curr = xy;
+            let end = loop {
+                let next = compat_conns
+                    .into_iter()
+                    .map(|dir| next_pos(curr, dir))
+                    .find(|&i| i != prev)
+                    .expect("Could not find compat neighbor?!");
+
+                compat_conns = compat_conn(map, next);
+                if compat_conns.len() == 1 {
+                    break next;
+                }
+                prev = curr;
+                curr = next;
+            };
+
+            if let Some((xy, dir)) = CARDS
+                .into_iter()
+                .find(|&dir| next_pos(xy, dir) == end)
+                .map(|dir| (xy, dir))
+            {
+                repair_sect.push((xy, dir));
+            }
         }
+    }
+
+    let needs_repair = !repair_sect.is_empty();
+    repair_sect
+        .iter()
+        .for_each(|(xy, dir)| map[*xy] &= !SUM_LINKS[*dir]);
+
+    loop {
+        let mut changed = false;
+        for y in map.pad_yrange() {
+            for x in map.pad_xrange() {
+                let ori = map[(x, y)];
+                let new = CARDS.into_iter().fold(ori, |acc, dir| {
+                    let nxy = next_pos((x, y), dir);
+                    let nxt = map[nxy];
+                    let prev = SUM_FLIP[dir];
+                    acc & match (nxt & prev != 0, nxt & !prev != 0) {
+                        (true, true) => u8::MAX,
+                        (true, false) => SUM_LINKS[dir],
+                        (false, true) => !SUM_LINKS[dir],
+                        (false, false) => panic!("NO SOLUTION?!"),
+                    }
+                });
+                changed = changed || (ori != new);
+                map[(x, y)] = new;
+            }
+        }
+
+        if !changed {
+            break;
+        }
+    }
+
+    needs_repair
+}
+
+fn ccost(chr: u8) -> usize {
+    if chr == 1 << 0 {
+        2
+    } else if chr == 1 << 1 {
+        3
+    } else if chr == 1 << 2 {
+        5
+    } else if chr == 1 << 3 {
+        7
+    } else if chr == 1 << 4 {
+        11
+    } else if chr == 1 << 5 {
+        13
+    } else {
+        0 // indet, WALL or partial fix DMG
     }
 }
 
-// 0 - N
-// 1 - E
-// 2 - S
-// 3 - W
-fn repair(conns: [bool; 4]) -> Option<Wire> {
-    Some(match conns {
-        [true, false, true, false] => Wire::Vert,
-        [false, true, false, true] => Wire::Hori,
-        [false, true, true, false] => Wire::NW,
-        [false, false, true, true] => Wire::NE,
-        [true, true, false, false] => Wire::SW,
-        [true, false, false, true] => Wire::SE,
-        _ => return None,
-    })
-}
-
-type Output = FlatVec2D<Wire>;
-
-fn cost(map: &Output) -> Cost {
+fn cost(map: &Output) -> usize {
     map.pad_xyrange()
         .map(|(x, y)| {
             let cx = (x - 1) * 1000;
             let cy = y - 1;
-            let c = Cost::from(map[(x, y)]);
+            let c = ccost(map[(x, y)]);
             c * (1 + cx + cy)
         })
         .sum()
 }
 
-fn part1_sol(map: &mut Output) -> Cost {
-    loop {
-        let mut changed = 0;
-        for y in map.pad_yrange() {
-            for x in map.pad_xrange() {
-                // try and repair
-                if let Wire::Dmg = map[(x, y)] {
-                    let neigh = [
-                        (Card::N, map[(x, y - 1)]),
-                        (Card::E, map[(x + 1, y)]),
-                        (Card::S, map[(x, y + 1)]),
-                        (Card::W, map[(x - 1, y)]),
-                    ];
-                    let corner =
-                        repair(neigh.map(|(card, w)| w.connect_from(card, false).is_some()));
-                    let exact = repair(neigh.map(|(card, w)| w.connect_from(card, true).is_some()));
-                    if let Some(wire) = corner {
-                        changed += 1;
-                        map[(x, y)] = wire;
-                    } else if let Some(wire) = exact {
-                        changed += 1;
-                        map[(x, y)] = wire;
-                    }
-                }
-            }
-        }
-        if changed == 0 {
-            break;
-        }
-    }
-    cost(map)
-}
+fn solve(mut map: Output) -> (usize, usize) {
+    map.0 = map.0.drain(..).map(tob).collect();
 
-fn rec(
-    tcxy: (usize, usize),
-    target: usize,
-    cnt: usize,
-    map: &mut Output,
-    from: Card,
-    curr: (usize, usize),
-) -> bool {
-    if curr == tcxy {
-        return target == cnt;
-    }
-    let restorew = map[curr];
-    if matches!(restorew, Wire::Obstr) {
-        return false;
-    }
+    let _ = repair_pass(&mut map);
+    let p1 = cost(&map);
 
-    if matches!(restorew, Wire::Dmg) {
-        for (next, w) in [
-            Wire::Vert,
-            Wire::Hori,
-            Wire::NW,
-            Wire::NE,
-            Wire::SW,
-            Wire::SE,
-        ]
-        .into_iter()
-        .filter_map(|w| w.connect_from(from, true).map(|c| (c, w)))
-        {
-            map[curr] = w;
-            if rec(tcxy, target, cnt + 1, map, next, next.next(curr)) {
-                return true;
-            } else {
-                map[curr] = restorew;
-            }
-        }
-        false
-    } else if let Some(next) = restorew.connect_from(from, true) {
-        rec(tcxy, target, cnt + 1, map, next, next.next(curr))
-    } else {
-        false
-    }
-}
+    while repair_pass(&mut map) {}
+    let p2 = cost(&map);
 
-fn part2_sol(mut map: Output) -> Cost {
-    let tots = map.0.iter().filter(|w| !matches!(w, Wire::Obstr)).count();
-    let mut start = None;
-    // REALLY?
-    'out: for y in map.pad_yrange() {
-        for x in map.pad_xrange() {
-            if matches!(map[(x, y)], Wire::NW) {
-                start = Some((x, y));
-                break 'out;
-            }
-        }
-    }
-    let (sx, sy) = start.expect("no start corner");
-
-    if !rec((sx, sy), tots, 1, &mut map, Card::S, (sx, sy + 1)) {
-        panic!("NO SLN!\n{map:?}");
-    }
-    // println!("{map:?}");
-    cost(&map)
+    (p1, p2)
 }
 
 fn main() -> io::Result<()> {
     let input = read_input()?;
-    let mut parsed_input = pad_to_flat2d(&input, Wire::Obstr);
-    let part1 = part1_sol(&mut parsed_input);
-    let part2 = part2_sol(parsed_input);
-    println!("Part1: {part1}, Part2 {part2}");
+    let input = pad_to_flat2d(&input, b'#');
+    let (part1, part2) = solve(input);
+    println!("Part1: {part1}, Part2: {part2}");
     Ok(())
 }
