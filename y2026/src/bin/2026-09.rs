@@ -5,7 +5,7 @@ use aoc_shared::{FlatVec2D, pad_to_flat2d, read_input};
 type Output = FlatVec2D<u8>;
 
 const WALL: u8 = 1 << 6;
-const DMG: u8 = WALL - 1;
+const DMG: u8 = WALL - 1; // all possible non-wall
 
 const fn tob(chr: u8) -> u8 {
     if chr == b'|' {
@@ -35,7 +35,7 @@ const E: usize = 2;
 const S: usize = 3;
 const CARDS: [usize; 4] = [N, W, E, S];
 
-// would be cool to have iterators in unstable rust or something.
+// would be cool to have iterators in const rust...
 const SUM_LINKS: [u8; 4] = [
     tob(b'|') + tob(b'L') + tob(b'J'),
     tob(b'-') + tob(b'7') + tob(b'J'),
@@ -67,6 +67,21 @@ fn compat_conn(map: &Output, xy: Point) -> Vec<Dir> {
         .into_iter()
         .filter(move |&dir| map[xy] & !SUM_LINKS[dir] == 0)
         .collect()
+}
+
+fn get_repair_mask(map: &Output, xy: Point) -> u8 {
+    let ori = map[xy];
+    CARDS.into_iter().fold(ori, |acc, dir| {
+        let nxy = next_pos(xy, dir);
+        let nxt = map[nxy];
+        let prev = SUM_FLIP[dir];
+        acc & match (nxt & prev != 0, nxt & !prev != 0) {
+            (true, true) => u8::MAX,                   // ambiguous
+            (true, false) => SUM_LINKS[dir],           // neigh connects back.
+            (false, true) => !SUM_LINKS[dir],          // neigh does not connect back.
+            (false, false) => panic!("NO SOLUTION?!"), // no connection possible (impossible).
+        }
+    })
 }
 
 // returns bool if needs more work for part2.
@@ -112,29 +127,21 @@ fn repair_pass(map: &mut Output) -> bool {
         .iter()
         .for_each(|(xy, dir)| map[*xy] &= !SUM_LINKS[*dir]);
 
-    loop {
-        let mut changed = false;
-        for y in map.pad_yrange() {
-            for x in map.pad_xrange() {
-                let ori = map[(x, y)];
-                let new = CARDS.into_iter().fold(ori, |acc, dir| {
-                    let nxy = next_pos((x, y), dir);
-                    let nxt = map[nxy];
-                    let prev = SUM_FLIP[dir];
-                    acc & match (nxt & prev != 0, nxt & !prev != 0) {
-                        (true, true) => u8::MAX,
-                        (true, false) => SUM_LINKS[dir],
-                        (false, true) => !SUM_LINKS[dir],
-                        (false, false) => panic!("NO SOLUTION?!"),
-                    }
-                });
-                changed = changed || (ori != new);
-                map[(x, y)] = new;
-            }
-        }
+    let mut queue = Vec::from_iter(map.pad_xyrange());
+    let mut queued = FlatVec2D::new(map.1, map.2);
+    // we never check the padded boundary, so say it is in queue.
+    queued.0.fill(true);
 
-        if !changed {
-            break;
+    while let Some(xy) = queue.pop() {
+        queued[xy] = false;
+        let new_mask = get_repair_mask(map, xy);
+        if map[xy] != new_mask {
+            map[xy] = new_mask;
+            // only check neighbors if something changes.
+            queue.extend(CARDS.into_iter().filter_map(|dir| {
+                let nxy = next_pos(xy, dir);
+                (!queued[nxy]).then_some(nxy)
+            }));
         }
     }
 
